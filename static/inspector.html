@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>MCP Inspector - Keyword Search</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; max-width: 900px; }
+    textarea { width: 100%; height: 200px; }
+    .box { margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <h2>MCP Inspector — Keyword Search Tool</h2>
+  <div class="box">
+    <label>Upload file: <input id="file" type="file" /></label>
+  </div>
+  <div class="box">
+    <label>Keyword (or regex): <input id="keyword" type="text" /></label>
+    <label style="margin-left:12px"><input id="regex" type="checkbox"/> Use regex</label>
+    <label style="margin-left:12px"><input id="ignore_case" type="checkbox" checked/> Ignore case</label>
+    <label style="margin-left:12px">Context lines: <input id="context" type="number" value="0" min="0" style="width:60px" /></label>
+  </div>
+  <div class="box">
+    <button id="run">Run Search</button>
+  </div>
+  <div>
+    <h3>Output</h3>
+    <pre id="output">(no results yet)</pre>
+  </div>
+
+  <script>
+  document.getElementById("run").addEventListener("click", async () => {
+    const fileInput = document.getElementById("file");
+    const keyword = document.getElementById("keyword").value;
+    if (!fileInput.files.length) { alert("Please choose a file"); return; }
+    if (!keyword) { alert("Please provide a keyword"); return; }
+    const form = new FormData();
+    form.append("file", fileInput.files[0]);
+    form.append("keyword", keyword);
+    form.append("regex", document.getElementById("regex").checked);
+    form.append("ignore_case", document.getElementById("ignore_case").checked);
+    form.append("context", document.getElementById("context").value);
+
+    document.getElementById("output").textContent = "Searching...";
+    try {
+      const res = await fetch("/api/search", { method: "POST", body: form });
+      const j = await res.json();
+      if (!res.ok) { document.getElementById("output").textContent = "Error: " + JSON.stringify(j); return; }
+      let out = `Matches: ${j.matches_count}\n\n`;
+      j.matches.forEach(m => {
+        out += `Line ${m.line_number}: ${m.line}\n--- context ---\n${m.context}\n---------------\n\n`;
+      });
+      document.getElementById("output").textContent = out;
+    } catch (err) {
+      document.getElementById("output").textContent = "Request failed: " + err;
+    }
+  });
+  </script>
+</body>
+</html>
